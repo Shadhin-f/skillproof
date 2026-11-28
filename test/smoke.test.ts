@@ -66,12 +66,17 @@ describe('engine', () => {
     const downgraded = await audit(sloppy, {
       config: { rules: { 'structure/missing-description': 'warn' } },
     });
-    expect(downgraded.findings[0]?.severity).toBe('warn');
+    const downgradedFinding = downgraded.findings.find(
+      (f) => f.ruleId === 'structure/missing-description',
+    );
+    expect(downgradedFinding?.severity).toBe('warn');
 
     const disabled = await audit(sloppy, {
       config: { rules: { 'structure/missing-description': 'off' } },
     });
-    expect(disabled.findings).toEqual([]);
+    expect(disabled.findings.some((f) => f.ruleId === 'structure/missing-description')).toBe(
+      false,
+    );
   });
 
   it('produces identical findings across two runs', async () => {

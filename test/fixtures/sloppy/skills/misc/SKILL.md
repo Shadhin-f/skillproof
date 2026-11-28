@@ -1,5 +1,6 @@
 ---
 name: helper
+license: 42
 allowed-tools: Bash(*), Read
 ---
 
