@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "structure/missing-description": "error",
+    "structure/weak-description": "warn"
+  },
+  "ignore": ["examples/**", "**/fixtures/**"],
+  "maxContextBytes": 10000,
+  "maxWarnings": 10
+}

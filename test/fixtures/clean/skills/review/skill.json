@@ -1,0 +1,6 @@
+{
+  "name": "diff-reviewer",
+  "description": "Use when reviewing a pull request diff to flag missing tests, unhandled errors, and public API changes before approval.",
+  "version": "2.1.0",
+  "allowed-tools": ["Read", "Grep", "Glob"]
+}

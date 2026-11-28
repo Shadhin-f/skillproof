@@ -1,0 +1,44 @@
+name: Skillproof
+description: Lint, score, and safety-audit agent skill bundles, with SARIF output for code scanning.
+author: skillproof
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Bundle root to audit.
+    required: false
+    default: '.'
+  max-warnings:
+    description: Fail the run when warnings exceed this count.
+    required: false
+    default: ''
+  config:
+    description: Path to skillproof.config.json.
+    required: false
+    default: ''
+  fail-on:
+    description: 'error (default) fails only on error-level findings; never keeps the step green.'
+    required: false
+    default: 'error'
+  sarif-file:
+    description: Where to write the SARIF report.
+    required: false
+    default: 'skillproof.sarif'
+
+outputs:
+  sarif-file:
+    description: Path to the generated SARIF report, ready for upload-sarif.
+    value: ${{ steps.audit.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      # TODO(T8): wire --max-warnings/--config/--fail-on through to the CLI.
+      run: |
+        set -o pipefail
+        npx --yes skillproof "${{ inputs.path }}" --sarif > "${{ inputs.sarif-file }}"
+        echo "sarif-file=${{ inputs.sarif-file }}" >> "$GITHUB_OUTPUT"

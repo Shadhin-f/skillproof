@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local output artifacts
+skillproof.sarif
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor / tooling
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.vitest/
