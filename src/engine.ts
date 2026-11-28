@@ -5,7 +5,14 @@ import { parseAll } from './parse.js';
 import { ALL_RULES } from './rules/index.js';
 import { applySuppressions } from './suppress.js';
 import { DEFAULT_CONFIG, skillproofConfigSchema, type SkillproofConfig } from './schema.js';
-import { isSeverity, type AuditResult, type Finding, type Rule, type RuleContext } from './types.js';
+import {
+  isSeverity,
+  type AuditResult,
+  type Finding,
+  type Rule,
+  type RuleContext,
+  type SkillDoc,
+} from './types.js';
 
 export const CONFIG_FILENAME = 'skillproof.config.json';
 
@@ -102,7 +109,14 @@ export async function audit(root: string, options: AuditOptions = {}): Promise<A
   const raw: Finding[] = [];
   for (const rule of enabledRules(config, options.rules)) {
     for (const doc of docs) {
-      for (const result of rule.check(doc, ctx)) {
+      let results: Finding[];
+      try {
+        results = rule.check(doc, ctx);
+      } catch (cause) {
+        raw.push(ruleErrorFinding(rule, doc, cause));
+        continue;
+      }
+      for (const result of results) {
         raw.push(applySeverityOverride(result, config));
       }
     }
@@ -115,4 +129,21 @@ export async function audit(root: string, options: AuditOptions = {}): Promise<A
 function applySeverityOverride(found: Finding, config: SkillproofConfig): Finding {
   const override = config.rules?.[found.ruleId];
   return isSeverity(override) ? { ...found, severity: override } : found;
+}
+
+/**
+ * A rule that throws must not take down the whole run. Surfaced as an
+ * internal finding so the failure is visible in every report mode instead of
+ * silently dropping that rule's coverage.
+ */
+function ruleErrorFinding(rule: Rule, doc: SkillDoc, cause: unknown): Finding {
+  const message = cause instanceof Error ? cause.message : String(cause);
+  return {
+    ruleId: 'skillproof/rule-error',
+    severity: 'error',
+    message: `Rule "${rule.id}" threw while checking ${doc.relPath}: ${message}`,
+    file: doc.relPath,
+    line: 1,
+    col: 1,
+  };
 }

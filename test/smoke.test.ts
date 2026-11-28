@@ -125,6 +125,75 @@ describe('scoring', () => {
   });
 });
 
+describe('engine suppression behavior', () => {
+  it('suppresses a finding via a disable-next-line comment in a temp copy and counts it', async () => {
+    const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+    const os = await import('node:os');
+    const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'skillproof-'));
+    try {
+      await mkdir(path.join(tmpRoot, 'skills/misc'), { recursive: true });
+      const raw = [
+        '---',
+        '# skillproof-disable-next-line structure/missing-description',
+        'name: helper',
+        'allowed-tools: Bash(*), Read',
+        '---',
+        '',
+        '# Helper',
+        '',
+        'A skill for various tasks. Helps with things.',
+      ].join('\n');
+      await writeFile(path.join(tmpRoot, 'skills/misc/SKILL.md'), raw, 'utf8');
+
+      const result = await audit(tmpRoot);
+      expect(result.findings.some((f) => f.ruleId === 'structure/missing-description')).toBe(
+        false,
+      );
+      expect(
+        result.suppressed.filter((s) => s.finding.ruleId === 'structure/missing-description'),
+      ).toHaveLength(1);
+    } finally {
+      await rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('config `off` silences the same finding with zero suppressed count', async () => {
+    const disabled = await audit(sloppy, {
+      config: { rules: { 'structure/missing-description': 'off' } },
+    });
+    expect(
+      disabled.findings.some((f) => f.ruleId === 'structure/missing-description'),
+    ).toBe(false);
+    expect(
+      disabled.suppressed.filter((s) => s.finding.ruleId === 'structure/missing-description'),
+    ).toHaveLength(0);
+  });
+
+  it('isolates a throwing rule as an internal rule-error finding', async () => {
+    const throwing = {
+      id: 'structure/throws-for-test',
+      namespace: 'structure' as const,
+      severity: 'error' as const,
+      description: 'Test rule that always throws.',
+      weight: 1,
+      check() {
+        throw new Error('boom');
+      },
+    };
+    const result = await audit(sloppy, { rules: [throwing] });
+    expect(result.findings.every((f) => f.ruleId === 'skillproof/rule-error')).toBe(true);
+    expect(result.findings.length).toBe(result.docs.length);
+    expect(result.findings[0]?.message).toContain('boom');
+  });
+
+  it('produces byte-identical JSON across two runs', async () => {
+    const [a, b] = await Promise.all([audit(sloppy), audit(sloppy)]);
+    const scoreA = scoreBundle(a.docs, a.findings);
+    const scoreB = scoreBundle(b.docs, b.findings);
+    expect(renderJson(a, scoreA)).toBe(renderJson(b, scoreB));
+  });
+});
+
 describe('suppressions', () => {
   it('silences a finding via a frontmatter YAML comment and counts it', async () => {
     const raw = [

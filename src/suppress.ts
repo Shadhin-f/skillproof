@@ -43,7 +43,7 @@ export function collectSuppressions(doc: SkillDoc): SuppressionMap {
 
   for (const match of doc.raw.matchAll(NEXT_LINE_RE)) {
     const commentLine = doc.lineIndex.positionAt(match.index ?? 0).line;
-    const target = commentLine + 1;
+    const target = nextEffectiveLine(doc, commentLine + 1);
     const ids = map.byLine.get(target) ?? new Set<string>();
     for (const id of parseRuleIds(match[1])) ids.add(id);
     map.byLine.set(target, ids);
@@ -51,6 +51,24 @@ export function collectSuppressions(doc: SkillDoc): SuppressionMap {
   }
 
   return map;
+}
+
+/**
+ * Starting at `line`, skip blank lines and comment lines so
+ * `skillproof-disable-next-line` still reaches the intended code when it is
+ * followed by whitespace or another comment.
+ */
+function nextEffectiveLine(doc: SkillDoc, line: number): number {
+  let current = line;
+  while (current <= doc.lineIndex.lineCount) {
+    const text = doc.lineIndex.lineText(current).trim();
+    if (text === '' || text.startsWith('#') || text.startsWith('<!--')) {
+      current += 1;
+      continue;
+    }
+    return current;
+  }
+  return current;
 }
 
 /** True when `finding` is silenced by a suppression in `map`. */
