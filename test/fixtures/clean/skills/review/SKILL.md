@@ -9,5 +9,6 @@ version: 2.1.0
 
 Invoke this skill when asked to review a diff.
 
-- Read each changed file for unhandled error paths.
-- Grep the test suite for coverage of new public functions.
+- Use `Read` on each changed file for unhandled error paths.
+- Use `Grep` on the test suite for coverage of new public functions.
+- Use `Glob` to find related test files matching `**/*.test.ts`.

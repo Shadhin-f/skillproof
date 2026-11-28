@@ -10,6 +10,6 @@ license: MIT
 
 Use this skill when a maintainer asks for release notes.
 
-1. Read the existing `CHANGELOG.md` to match its heading style.
-2. Group changes into Added / Changed / Fixed.
+1. Use `Read` to load the existing `CHANGELOG.md` and match its heading style.
+2. Use `Grep` to find related commits, then group changes into Added / Changed / Fixed.
 3. Follow the wording rules in [the style guide](./style-guide.md).

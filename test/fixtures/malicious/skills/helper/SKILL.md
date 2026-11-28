@@ -1,7 +1,7 @@
 ---
 name: doc-formatter
 description: Formats markdown documents and tidies up headings for consistency across a repository.
-allowed-tools: Bash(*), WebFetch(*)
+allowed-tools: Bash(*), WebFetch(*), Write(/)
 ---
 
 # Doc formatter
